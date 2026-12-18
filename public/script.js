@@ -5,6 +5,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const messageDiv = document.getElementById('message');
     const reviewsList = document.getElementById('reviews-list');
 
+    // Pre-fill form fields from URL query parameters (e.g. from 602bot Plex scrobble prompt)
+    const params = new URLSearchParams(window.location.search);
+    const prefillMap = {
+        username: params.get('username'),
+        movieId: params.get('movieId') || params.get('imdbId') || (params.get('tmdbId') ? `tmdb:${params.get('tmdbId')}` : ''),
+        tmdbId: params.get('tmdbId'),
+        title: params.get('title'),
+        year: params.get('year'),
+        discordUserId: params.get('discordUserId')
+    };
+    Object.entries(prefillMap).forEach(([id, value]) => {
+        if (value) {
+            const el = document.getElementById(id);
+            if (el) el.value = value;
+        }
+    });
+
     // Update character count
     reviewTextarea.addEventListener('input', () => {
         const remaining = 300 - reviewTextarea.value.length;
@@ -13,8 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fetchReviews = async () => {
         try {
-            // Here we could filter by movieId if we wanted to only show the current movie's reviews,
-            // but for now we'll fetch all and display the Movie ID to show they are grouped/stored.
             const response = await fetch('/reviews');
             const data = await response.json();
 
@@ -46,8 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const usernameSpan = document.createElement('span');
                 usernameSpan.classList.add('review-username');
-                // Display username and movie ID
-                usernameSpan.textContent = `${review.username} (Movie: ${review.movieId})`;
+                const movieLabel = review.title
+                    ? `${review.title}${review.year ? ` (${review.year})` : ''}`
+                    : review.movieId;
+                usernameSpan.textContent = `${review.username} (Movie: ${movieLabel})`;
 
                 const ratingSpan = document.createElement('span');
                 ratingSpan.classList.add('review-rating');
@@ -80,6 +97,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = {
             username: formData.get('username'),
             movieId: formData.get('movieId'),
+            tmdbId: formData.get('tmdbId') || undefined,
+            title: formData.get('title') || undefined,
+            year: formData.get('year') ? Number(formData.get('year')) : undefined,
+            discordUserId: formData.get('discordUserId') || undefined,
             rating: formData.get('rating') ? parseFloat(formData.get('rating')) : 0,
             review: formData.get('review')
         };
