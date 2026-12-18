@@ -1,2 +1,9 @@
 node_modules
 node_modules/
+.env*
+!.env.example
+*service-account*.json
+firebase-service-account.json
+serviceAccountKey.json
+*.key
+*.pem
